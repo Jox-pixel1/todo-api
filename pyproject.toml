@@ -1,0 +1,20 @@
+[project]
+name = "todo"
+version = "1.0.0"
+description = "Todo service with task grouping"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "adaptix>=3.0.0b12",
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "dishka>=1.10.1",
+    "fastapi>=0.162.0",
+    "orjson>=3.13.0",
+    "sqlalchemy[asyncio]>=2.1.6",
+    "uvicorn>=0.54.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.17,<0.13.0"]
+build-backend = "uv_build"

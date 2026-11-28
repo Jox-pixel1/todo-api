@@ -1,0 +1,73 @@
+services:
+  api:
+    container_name: todo.api
+    image: todo
+    build:
+      context: .
+    restart: unless-stopped
+    expose:
+      - "8000"
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - todo.postgres.network
+    volumes:
+      - ./config:/app/config:ro
+    environment:
+      - CONFIG_PATH=${CONFIG_PATH:-/app/config/config.toml}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    container_name: todo.migrate
+    image: todo
+    build:
+      context: .
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - todo.postgres.network
+    volumes:
+      - ./config:/app/config:ro
+    environment:
+      - CONFIG_PATH=${CONFIG_PATH:-/app/config/config.toml}
+
+  postgres:
+    container_name: todo.postgres
+    image: postgres:17-alpine
+    hostname: todo.postgres
+    restart: unless-stopped
+    expose:
+      - "5432"
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - todo.postgres.network
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-todo}
+      POSTGRES_USER: ${POSTGRES_USER:-todo}
+      POSTGRES_DB: ${POSTGRES_DB:-todo}
+    volumes:
+      - todo.postgres.data:/var/lib/postgresql/data:rw
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  todo.postgres.data:
+    name: todo.postgres.data
+
+networks:
+  todo.postgres.network:
+    name: todo.postgres.network
